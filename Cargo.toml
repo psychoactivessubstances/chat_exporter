@@ -1,0 +1,18 @@
+[package]
+name = "chat_exporter"
+version = "0.1.0"
+edition = "2021"
+description = "Discord chat exporter for Rust with Serenity compatibility"
+
+[dependencies]
+serenity = { version = "0.12", default-features = false, features = ["client", "gateway", "rustls_backend", "model"] }
+tokio = { version = "1.0", features = ["full"] }
+chrono = { version = "0.4", features = ["serde"] }
+chrono-tz = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+reqwest = { version = "0.11", features = ["json"] }
+base64 = "0.21"
+regex = "1.0"
+html-escape = "0.2"
+uuid = { version = "1.0", features = ["v4"] }

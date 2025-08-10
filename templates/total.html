@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>{{CHANNEL_NAME}} - Discord Chat Export</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta property="og:title" content="{{SERVER_NAME_SAFE}} - #{{CHANNEL_NAME_SAFE}}">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            font-size: 16px;
+            background: #36393f;
+            color: #dcddde;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        .chatlog {
+            max-width: 100%;
+            background: #36393f;
+            min-height: 100vh;
+        }
+        
+        .chatlog__header {
+            padding: 20px 16px;
+            border-bottom: 1px solid #40444b;
+            background: #36393f;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .chatlog__channel-name {
+            font-size: 24px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+        }
+        
+        .chatlog__channel-icon {
+            margin-right: 8px;
+            opacity: 0.6;
+        }
+        
+        .chatlog__channel-topic {
+            color: #b9bbbe;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        
+        .chatlog__channel-info {
+            color: #72767d;
+            font-size: 12px;
+        }
+        
+        .chatlog__messages {
+            padding: 0;
+        }
+        
+        .chatlog__message {
+            padding: 2px 16px 2px 72px;
+            margin-bottom: 0;
+            position: relative;
+            min-height: 22px;
+            word-wrap: break-word;
+            user-select: text;
+            transition: background-color 0.1s ease-out;
+        }
+        
+        .chatlog__message:hover {
+            background: rgba(4, 4, 5, 0.07);
+        }
+        
+        .chatlog__message--first {
+            margin-top: 17px;
+            padding-top: 2px;
+            min-height: 44px;
+        }
+        
+        .chatlog__message:not(.chatlog__message--first) {
+            padding: 0px 16px 0px 72px;
+            margin-top: 0;
+            min-height: 22px;
+            position: relative;
+        }
+        
+        .chatlog__message:not(.chatlog__message--first):hover {
+            background: rgba(4, 4, 5, 0.07);
+        }
+        
+        .chatlog__message:not(.chatlog__message--first):hover::before {
+            content: attr(data-timestamp);
+            position: absolute;
+            right: 16px;
+            top: 0;
+            color: #72767d;
+            font-size: 12px;
+            font-weight: 500;
+            opacity: 0.8;
+        }
+        
+        .chatlog__message--system {
+            padding-left: 16px;
+            color: #8e9297;
+            font-size: 14px;
+        }
+        
+        .chatlog__avatar {
+            position: absolute;
+            left: 16px;
+            top: 2px;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            user-select: none;
+        }
+        
+        .chatlog__avatar:hover {
+            opacity: 0.8;
+        }
+        
+        .chatlog__header-wrapper {
+            display: flex;
+            align-items: baseline;
+            margin-bottom: 2px;
+        }
+        
+        .chatlog__author {
+            font-size: 16px;
+            font-weight: 500;
+            color: #ffffff;
+            cursor: pointer;
+            user-select: none;
+            margin-right: 8px;
+            position: relative;
+        }
+        
+        .chatlog__author:hover {
+            text-decoration: underline;
+        }
+        
+        .chatlog__bot-tag {
+            background: #5865f2;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 500;
+            padding: 1px 4px;
+            border-radius: 3px;
+            margin-left: 4px;
+            vertical-align: top;
+            text-transform: uppercase;
+        }
+        
+        .chatlog__timestamp {
+            color: #72767d;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 8px;
+            cursor: default;
+        }
+        
+        .chatlog__content {
+            color: #dcddde;
+            line-height: 1.375;
+            font-size: 16px;
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            user-select: text;
+            position: relative;
+        }
+        
+        .chatlog__markup {
+            word-wrap: break-word;
+        }
+        
+        .chatlog__mention {
+            background: rgba(88, 101, 242, 0.3);
+            color: #dee0fc;
+            padding: 0 2px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .chatlog__mention:hover {
+            background: rgba(88, 101, 242, 0.5);
+            text-decoration: underline;
+        }
+        
+        .chatlog__link {
+            color: #00aff4;
+            text-decoration: none;
+        }
+        
+        .chatlog__link:hover {
+            text-decoration: underline;
+        }
+        
+        .chatlog__attachment {
+            margin-top: 8px;
+        }
+        
+        .chatlog__attachment-media {
+            max-width: 400px;
+            max-height: 300px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: block;
+        }
+        
+        .chatlog__attachment-media:hover {
+            opacity: 0.9;
+        }
+        
+        .chatlog__attachment-generic {
+            display: flex;
+            align-items: center;
+            background: #2f3136;
+            border: 1px solid #40444b;
+            border-radius: 8px;
+            padding: 12px;
+            max-width: 400px;
+        }
+        
+        .chatlog__attachment-generic-icon {
+            font-size: 32px;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+        }
+        
+        .chatlog__attachment-generic-info {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .chatlog__attachment-generic-name {
+            color: #dcddde;
+            font-weight: 500;
+            word-break: break-all;
+            margin-bottom: 2px;
+        }
+        
+        .chatlog__attachment-generic-size {
+            color: #72767d;
+            font-size: 12px;
+        }
+        
+        .image-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            cursor: pointer;
+        }
+        
+        .image-modal img {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 8px;
+        }
+        
+        .image-modal-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            color: white;
+            font-size: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        
+        .chatlog__embed {
+            max-width: 520px;
+            margin-top: 8px;
+            display: flex;
+            background: #2f3136;
+            border-radius: 4px;
+            overflow: hidden;
+            border-left: 4px solid #202225;
+        }
+        
+        .chatlog__embed-color-pill {
+            width: 4px;
+            flex-shrink: 0;
+        }
+        
+        .chatlog__embed-content-container {
+            padding: 12px 16px;
+            flex: 1;
+        }
+        
+        .chatlog__embed-author {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .chatlog__embed-author-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .chatlog__embed-author-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .chatlog__embed-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #00aff4;
+            margin-bottom: 8px;
+        }
+        
+        .chatlog__embed-description {
+            color: #dcddde;
+            margin-bottom: 8px;
+            white-space: pre-wrap;
+        }
+        
+        .chatlog__embed-fields {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .chatlog__embed-field {
+            flex: 1;
+            min-width: 100px;
+        }
+        
+        .chatlog__embed-field--inline {
+            flex: 0 1 auto;
+            min-width: 150px;
+        }
+        
+        .chatlog__embed-field-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 2px;
+        }
+        
+        .chatlog__embed-field-value {
+            font-size: 14px;
+            color: #dcddde;
+            white-space: pre-wrap;
+        }
+        
+        .chatlog__embed-image {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        
+        .chatlog__embed-image:hover {
+            opacity: 0.9;
+        }
+        
+        .chatlog__embed-thumbnail-container {
+            float: right;
+            margin-left: 16px;
+            margin-top: 8px;
+        }
+        
+        .chatlog__embed-thumbnail {
+            max-width: 80px;
+            max-height: 80px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .chatlog__embed-thumbnail:hover {
+            opacity: 0.9;
+        }
+        
+        .chatlog__embed-footer {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+        }
+        
+        .chatlog__embed-footer-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .chatlog__embed-footer-text {
+            font-size: 12px;
+            color: #72767d;
+        }
+        
+        .chatlog__reactions {
+            display: flex;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        
+        .chatlog__reaction {
+            display: inline-flex;
+            align-items: center;
+            background: transparent;
+            border: 1px solid #40444b;
+            border-radius: 8px;
+            padding: 2px 6px;
+            margin: 0 2px 4px 0;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.1s ease-out;
+        }
+        
+        .chatlog__reaction:hover {
+            background: rgba(79, 84, 92, 0.16);
+            border-color: #72767d;
+        }
+        
+        .chatlog__emoji {
+            width: 16px;
+            height: 16px;
+            margin-right: 4px;
+            object-fit: contain;
+        }
+        
+        .chatlog__reaction-count {
+            color: #b9bbbe;
+            font-weight: 500;
+            font-size: 12px;
+        }
+        
+        .chatlog__components {
+            margin-top: 8px;
+        }
+        
+        .chatlog__action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        
+        .chatlog__button {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            min-height: 32px;
+        }
+        
+        .chatlog__button--primary {
+            background: #5865f2;
+            color: white;
+        }
+        
+        .chatlog__button--primary:hover {
+            background: #4752c4;
+        }
+        
+        .chatlog__button--secondary {
+            background: #4f545c;
+            color: white;
+        }
+        
+        .chatlog__button--secondary:hover {
+            background: #5d6269;
+        }
+        
+        .chatlog__button--success {
+            background: #3ba55d;
+            color: white;
+        }
+        
+        .chatlog__button--success:hover {
+            background: #2d7d32;
+        }
+        
+        .chatlog__button--danger {
+            background: #ed4245;
+            color: white;
+        }
+        
+        .chatlog__button--danger:hover {
+            background: #c23616;
+        }
+        
+        .chatlog__button--link {
+            background: transparent;
+            color: #00b0f4;
+            text-decoration: none;
+        }
+        
+        .chatlog__button--link:hover {
+            text-decoration: underline;
+        }
+        
+        .chatlog__button--disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .chatlog__button--disabled:hover {
+            background: inherit !important;
+        }
+        
+        .chatlog__button-emoji {
+            width: 18px;
+            height: 18px;
+            margin-right: 6px;
+        }
+        
+        .chatlog__button-label {
+            flex: 1;
+        }
+        
+        .chatlog__select-menu {
+            display: flex;
+            align-items: center;
+            background: #40444b;
+            border: 1px solid #72767d;
+            border-radius: 4px;
+            padding: 8px 12px;
+            min-height: 32px;
+            cursor: pointer;
+            position: relative;
+            min-width: 200px;
+        }
+        
+        .chatlog__select-menu:hover {
+            border-color: #8e9297;
+        }
+        
+        .chatlog__select-placeholder {
+            flex: 1;
+            color: #8e9297;
+            font-size: 14px;
+        }
+        
+        .chatlog__select-arrow {
+            color: #8e9297;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        
+        .chatlog__input-text {
+            margin-bottom: 8px;
+        }
+        
+        .chatlog__input-label {
+            color: #dcddde;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+        
+        .chatlog__input-field input {
+            width: 100%;
+            background: #40444b;
+            border: 1px solid #72767d;
+            border-radius: 4px;
+            padding: 8px 12px;
+            color: #dcddde;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        
+        .chatlog__input--short .chatlog__input-field input {
+            height: 32px;
+        }
+        
+        .chatlog__input--paragraph .chatlog__input-field input {
+            height: 80px;
+            resize: vertical;
+        }
+        
+        .chatlog__component-unsupported {
+            background: #f04747;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .chatlog__stickers {
+            margin-top: 8px;
+        }
+        
+        .chatlog__sticker {
+            display: inline-block;
+            margin-right: 8px;
+            margin-bottom: 4px;
+        }
+        
+        .chatlog__sticker-image {
+            max-width: 160px;
+            max-height: 160px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        
+        .chatlog__sticker-image:hover {
+            opacity: 0.9;
+        }
+        
+        .chatlog__component-button {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 16px;
+            height: 32px;
+            border-radius: 3px;
+            margin-right: 8px;
+            margin-bottom: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.1s ease-out;
+            opacity: 0.8;
+        }
+        
+        .chatlog__component-button:hover {
+            opacity: 1;
+            transform: translateY(-1px);
+        }
+        
+        .chatlog__component-button--primary {
+            background: #5865f2;
+            color: #ffffff;
+        }
+        
+        .chatlog__component-button--secondary {
+            background: #4f545c;
+            color: #ffffff;
+        }
+        
+        .chatlog__component-button--success {
+            background: #3ba55c;
+            color: #ffffff;
+        }
+        
+        .chatlog__component-button--danger {
+            background: #ed4245;
+            color: #ffffff;
+        }
+        
+        .chatlog__component-button--link {
+            background: transparent;
+            color: #00aff4;
+        }
+        
+        .chatlog__component-select {
+            background: #40444b;
+            color: #dcddde;
+            border: 1px solid #202225;
+            border-radius: 3px;
+            padding: 8px 12px;
+            font-size: 14px;
+            cursor: pointer;
+            opacity: 0.8;
+        }
+        
+        .chatlog__component-select:hover {
+            opacity: 1;
+        }
+        
+        .context-menu {
+            position: fixed;
+            background: #18191c;
+            border-radius: 6px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.24);
+            padding: 6px;
+            z-index: 1000;
+            min-width: 188px;
+            font-size: 14px;
+            display: none;
+        }
+        
+        .context-menu-item {
+            padding: 6px 8px;
+            border-radius: 2px;
+            cursor: pointer;
+            color: #b5bac1;
+            display: flex;
+            align-items: center;
+            font-weight: 400;
+        }
+        
+        .context-menu-item:hover {
+            background: #5865f2;
+            color: #ffffff;
+        }
+        
+        .context-menu-item.danger:hover {
+            background: #da373c;
+            color: #ffffff;
+        }
+        
+        .context-menu-separator {
+            height: 1px;
+            background: #4f545c;
+            margin: 4px 0;
+        }
+        
+        ::selection {
+            background: rgba(88, 101, 242, 0.6);
+        }
+        
+        ::-webkit-scrollbar {
+            width: 16px;
+        }
+        
+        ::-webkit-scrollbar-corner {
+            background: #2f3136;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #202225;
+            border: 4px solid #36393f;
+            border-radius: 8px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #40444b;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #36393f;
+        }
+        
+        .chatlog__message.highlighted {
+            background: rgba(255, 212, 36, 0.1);
+            border-left: 4px solid #ffd424;
+            padding-left: 68px;
+        }
+        
+        .chatlog__date-separator {
+            display: flex;
+            align-items: center;
+            margin: 24px 16px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #72767d;
+            text-transform: uppercase;
+        }
+        
+        .chatlog__date-separator::before,
+        .chatlog__date-separator::after {
+            content: '';
+            height: 1px;
+            background: #40444b;
+            flex: 1;
+        }
+        
+        .chatlog__date-separator::before {
+            margin-right: 16px;
+        }
+        
+        .chatlog__date-separator::after {
+            margin-left: 16px;
+        }
+        
+        .loading {
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+    
+        @media (max-width: 768px) {
+            .chatlog__message {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+            
+            .chatlog__avatar {
+                display: none;
+            }
+            
+            .chatlog__header {
+                padding: 16px 12px;
+            }
+        }
+    </style>
+    {{FANCY_TIME}}
+</head>
+<body>
+    <div class="chatlog">
+        <div class="chatlog__header">
+            <div class="chatlog__channel-name">
+                <span class="chatlog__channel-icon">#</span>
+                {{CHANNEL_NAME}}
+            </div>
+            <div class="chatlog__channel-info">
+                {{MESSAGE_COUNT}} messages | {{MESSAGE_PARTICIPANTS}} participants
+            </div>
+        </div>
+        
+        <div class="chatlog__messages">
+            {{MESSAGES}}
+        </div>
+    </div>
+    
+    <div id="contextMenu" class="context-menu">
+        <div class="context-menu-item" onclick="copyUserID()">Copy User ID</div>
+        <div class="context-menu-item" onclick="copyUsername()">Copy Username</div>
+        <div class="context-menu-separator"></div>
+        <div class="context-menu-item" onclick="copyMessageID()">Copy Message ID</div>
+        <div class="context-menu-item" onclick="copyMessageLink()">Copy Message Link</div>
+    </div>
+    
+    <div id="imageModal" class="image-modal" onclick="closeImageModal()">
+        <span class="image-modal-close" onclick="closeImageModal()">&times;</span>
+        <img id="modalImage" src="" alt="">
+    </div>
+    
+    {{META_DATA}}
+    
+    <script>
+        let contextMenu = document.getElementById('contextMenu');
+        let currentTarget = null;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            let messages = document.querySelectorAll('.chatlog__message');
+            messages.forEach((message, index) => {
+                if (!message.getAttribute('data-message-id')) {
+                    message.setAttribute('data-message-id', generateSnowflake(index));
+                }
+                
+                let author = message.querySelector('.chatlog__author');
+                let avatar = message.querySelector('.chatlog__avatar');
+                
+                if (author) {
+                    if (!author.getAttribute('data-user-id')) {
+                        author.setAttribute('data-user-id', generateSnowflake(author.textContent.hashCode()));
+                        author.setAttribute('data-username', author.textContent.trim());
+                        author.setAttribute('data-discriminator', '#0000');
+                    }
+                }
+                
+                if (avatar) {
+                    if (!avatar.getAttribute('data-user-id')) {
+                        avatar.setAttribute('data-user-id', generateSnowflake(author ? author.textContent.hashCode() : index));
+                    }
+                }
+                
+                if (!author && !message.getAttribute('data-user-id')) {
+                    let prevMessage = message.previousElementSibling;
+                    while (prevMessage && prevMessage.classList.contains('chatlog__message')) {
+                        let prevAuthor = prevMessage.querySelector('.chatlog__author');
+                        if (prevAuthor) {
+                            message.setAttribute('data-user-id', prevAuthor.getAttribute('data-user-id'));
+                            message.setAttribute('data-username', prevAuthor.getAttribute('data-username'));
+                            break;
+                        }
+                        prevMessage = prevMessage.previousElementSibling;
+                    }
+                }
+            });
+            
+            document.addEventListener('contextmenu', handleContextMenu);
+            document.addEventListener('click', hideContextMenu);
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') hideContextMenu();
+            });
+            
+            document.querySelectorAll('.chatlog__author, .chatlog__avatar').forEach(element => {
+                element.addEventListener('contextmenu', handleUserContextMenu);
+            });
+            
+            document.querySelectorAll('.chatlog__message').forEach(element => {
+                element.addEventListener('contextmenu', handleMessageContextMenu);
+            });
+            
+            document.querySelectorAll('.chatlog__mention').forEach(mention => {
+                mention.addEventListener('click', function() {
+                    copyToClipboard(this.textContent);
+                    showToast('Copied mention to clipboard');
+                });
+            });
+            
+            document.querySelectorAll('.chatlog__attachment-media, .chatlog__embed-image, .chatlog__embed-thumbnail, .chatlog__sticker-image').forEach(img => {
+                img.addEventListener('click', function() {
+                    window.open(this.src, '_blank');
+                });
+            });
+        });
+        
+        function handleContextMenu(e) {
+            e.preventDefault();
+            currentTarget = e.target.closest('.chatlog__message, .chatlog__author, .chatlog__avatar');
+            if (currentTarget) {
+                showContextMenu(e.clientX, e.clientY);
+            }
+        }
+        
+        function handleUserContextMenu(e) {
+            e.preventDefault();
+            currentTarget = e.target.closest('.chatlog__message');
+            showContextMenu(e.clientX, e.clientY);
+        }
+        
+        function handleMessageContextMenu(e) {
+            e.preventDefault();
+            currentTarget = e.target.closest('.chatlog__message');
+            showContextMenu(e.clientX, e.clientY);
+        }
+        
+        function showContextMenu(x, y) {
+            contextMenu.style.display = 'block';
+            contextMenu.style.left = x + 'px';
+            contextMenu.style.top = y + 'px';
+            
+            let rect = contextMenu.getBoundingClientRect();
+            if (rect.right > window.innerWidth) {
+                contextMenu.style.left = (x - rect.width) + 'px';
+            }
+            if (rect.bottom > window.innerHeight) {
+                contextMenu.style.top = (y - rect.height) + 'px';
+            }
+        }
+        
+        function hideContextMenu() {
+            contextMenu.style.display = 'none';
+            currentTarget = null;
+        }
+        
+        function copyUserID() {
+            if (currentTarget) {
+                let author = currentTarget.querySelector('.chatlog__author');
+                let userID = author ? author.getAttribute('data-user-id') : currentTarget.getAttribute('data-user-id');
+                copyToClipboard(userID || 'Unknown');
+                showToast('Copied User ID to clipboard');
+            }
+            hideContextMenu();
+        }
+        
+        function copyUsername() {
+            if (currentTarget) {
+                let author = currentTarget.querySelector('.chatlog__author');
+                let username = author ? author.getAttribute('data-username') : currentTarget.getAttribute('data-username');
+                copyToClipboard(username || 'Unknown');
+                showToast('Copied Username to clipboard');
+            }
+            hideContextMenu();
+        }
+        
+        function copyMessageID() {
+            if (currentTarget) {
+                let messageID = currentTarget.getAttribute('data-message-id');
+                copyToClipboard(messageID);
+                showToast('Copied Message ID to clipboard');
+            }
+            hideContextMenu();
+        }
+        
+        function copyMessageLink() {
+            if (currentTarget) {
+                let messageID = currentTarget.getAttribute('data-message-id');
+                let link = `https://discord.com/channels/@me/${messageID}`;
+                copyToClipboard(link);
+                showToast('Copied Message Link to clipboard');
+            }
+            hideContextMenu();
+        }
+        
+        function openImageModal(img) {
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImage');
+            modal.style.display = 'block';
+            modalImg.src = img.src;
+            modalImg.alt = img.alt;
+        }
+        
+        function closeImageModal() {
+            document.getElementById('imageModal').style.display = 'none';
+        }
+        
+        function copyToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text);
+            } else {
+                let textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                textArea.style.top = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                document.execCommand('copy');
+                textArea.remove();
+            }
+        }
+        
+        function showToast(message) {
+            let toast = document.createElement('div');
+            toast.textContent = message;
+            toast.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: #18191c;
+                color: #ffffff;
+                padding: 12px 16px;
+                border-radius: 4px;
+                font-size: 14px;
+                font-weight: 500;
+                z-index: 10000;
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.24);
+                opacity: 0;
+                transform: translateY(20px);
+                transition: all 0.3s ease;
+            `;
+            
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.opacity = '1';
+                toast.style.transform = 'translateY(0)';
+            }, 10);
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                    }
+                }, 300);
+            }, 3000);
+        }
+        
+        function generateSnowflake(seed) {
+            let timestamp = Date.now() - 1420070400000;
+            let worker = 1;
+            let process = 1;
+            let increment = Math.abs(seed) % 4096;
+            
+            return ((timestamp << 22) | (worker << 17) | (process << 12) | increment).toString();
+        }
+        
+        String.prototype.hashCode = function() {
+            let hash = 0;
+            for (let i = 0; i < this.length; i++) {
+                let char = this.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return Math.abs(hash);
+        };
+        
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+        
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key.toLowerCase()) {
+                    case 'f':
+                        e.preventDefault();
+                        showToast('Search functionality - Coming soon!');
+                        break;
+                    case 'a':
+                        if (e.shiftKey) {
+                            e.preventDefault();
+                            document.querySelectorAll('.chatlog__message').forEach(msg => {
+                                msg.classList.add('highlighted');
+                            });
+                            showToast('All messages selected');
+                        }
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html>

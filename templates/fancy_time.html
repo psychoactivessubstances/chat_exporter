@@ -1,0 +1,70 @@
+<script>
+
+document.addEventListener('DOMContentLoaded', function() {
+    const timestamps = document.querySelectorAll('.chatlog__timestamp');
+    timestamps.forEach(function(timestamp) {
+        const timeText = timestamp.textContent.trim();
+        const originalTime = timeText;
+        
+        // Try to parse the timestamp
+        let date;
+        try {
+            // Try different date formats
+            if (timeText.includes('Today at')) {
+                const timeOnly = timeText.replace('Today at ', '');
+                const today = new Date();
+                date = new Date(today.toDateString() + ' ' + timeOnly);
+            } else if (timeText.includes('Yesterday at')) {
+                const timeOnly = timeText.replace('Yesterday at ', '');
+                const yesterday = new Date();
+                yesterday.setDate(yesterday.getDate() - 1);
+                date = new Date(yesterday.toDateString() + ' ' + timeOnly);
+            } else {
+                // Try to parse as regular date
+                date = new Date(timeText);
+            }
+            
+            if (!isNaN(date.getTime())) {
+                const now = new Date();
+                const diffMs = now - date;
+                const diffSecs = Math.floor(diffMs / 1000);
+                const diffMins = Math.floor(diffSecs / 60);
+                const diffHours = Math.floor(diffMins / 60);
+                const diffDays = Math.floor(diffHours / 24);
+                
+                let relativeTime;
+                if (diffSecs < 60) {
+                    relativeTime = 'just now';
+                } else if (diffMins < 60) {
+                    relativeTime = diffMins + ' minute' + (diffMins !== 1 ? 's' : '') + ' ago';
+                } else if (diffHours < 24) {
+                    relativeTime = diffHours + ' hour' + (diffHours !== 1 ? 's' : '') + ' ago';
+                } else if (diffDays < 7) {
+                    relativeTime = diffDays + ' day' + (diffDays !== 1 ? 's' : '') + ' ago';
+                } else {
+                    relativeTime = originalTime; // Keep original for older dates
+                }
+                
+                // Add tooltip with full timestamp
+                timestamp.setAttribute('title', originalTime);
+                timestamp.style.cursor = 'pointer';
+                
+                // Show relative time by default, original on hover
+                timestamp.addEventListener('mouseenter', function() {
+                    this.textContent = originalTime;
+                });
+                
+                timestamp.addEventListener('mouseleave', function() {
+                    this.textContent = relativeTime;
+                });
+                
+                // Set initial relative time
+                timestamp.textContent = relativeTime;
+            }
+        } catch (e) {
+            // If parsing fails, keep original timestamp
+            console.log('Could not parse timestamp:', timeText);
+        }
+    });
+});
+</script>
